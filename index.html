@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>超勤計算機</title>
 <meta name="claude:search" content="手機版超勤金額計算機。可查詢與編輯時薪表、依年份算出每月應上班時數並手動修改，再試算可領超勤金額與剩餘超勤時數。資料存在各自的裝置。">
 <style>
@@ -18,7 +18,8 @@ input,select,button{font:inherit;color:var(--ink);background:var(--card);border:
 input,select{font-size:16px}
 button{touch-action:manipulation;cursor:pointer;width:auto;color:var(--navy);font-weight:600}
 .f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-html,body{overflow-x:hidden}
+html,body{overflow-x:hidden;overscroll-behavior:none;touch-action:pan-y}
+body:has(input:focus) nav{display:none}
 label{font-size:.85rem;color:var(--sub);display:block}
 .wide{grid-column:1/-1}
 .out{background:var(--card);border-top:4px solid var(--navy);border-radius:8px;padding:14px;margin:14px 0}
@@ -60,7 +61,7 @@ dialog::backdrop{background:#0008}
 <p><button id="rh">本年度全部恢復自動</button></p>
 </section>
 <section id="calc">
-<h1>超勤計算機</h1>
+<h1>超勤計算機 <small class="note">版本 3</small></h1>
 <div class="f" id="form">
 <label class="wide">帶入月份<select id="m"></select></label>
 <label>應上班時數<input data-k="R"></label>
@@ -160,7 +161,7 @@ if(pay>=C){pay=C;left=Math.max(0,H-up(C/W));msg='已達超勤上限'}
 $('#oP').textContent=fmt(pay).toLocaleString()+' 元';$('#oL').textContent=fmt(left)+' 小時'}}
 $('#msg').textContent=msg;return !miss.length&&!(r>=24)&&!(W!==null&&W<=0)}
 const hide=()=>{$('#out').hidden=true;$('#msg').textContent=''};
-$('#go').onclick=()=>{const ok=calc();$('#out').hidden=!ok;if(ok)$('#out').scrollIntoView({block:'nearest'})};
+$('#go').onclick=()=>{const ok=calc();$('#out').hidden=!ok;if(ok)$('#out').scrollIntoView({behavior:'smooth',block:'nearest'})};
 function fill(){document.querySelectorAll('[data-k]').forEach(i=>i.value=S.c[i.dataset.k]??'');$('#m').value=S.m;hide()}
 document.querySelectorAll('[data-k]').forEach(i=>{i.type='number';i.inputMode='decimal';i.min=0;i.oninput=()=>{S.c[i.dataset.k]=i.value;if(i.dataset.k=='R'){S.m='';$('#m').value=''}save();hide()}});
 
