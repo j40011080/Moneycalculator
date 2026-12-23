@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>超勤計算機</title>
+<meta name="claude:search" content="手機版超勤金額計算機。可查詢與編輯時薪表、依年份算出每月應上班時數並手動修改，再試算可領超勤金額與剩餘超勤時數。資料存在各自的裝置。">
+<style>
+:root{color-scheme:light;--bg:#eef1f5;--card:#fff;--ink:#17233a;--sub:#5d6a80;--line:#d5dbe5;--navy:#1d3a6e;--on:#fff;--red:#b3243b}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1624;--card:#19233a;--ink:#e8edf6;--sub:#a3b0c6;--line:#2f3c57;--navy:#8fb0ee;--on:#0f1624;--red:#ff8697}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1624;--card:#19233a;--ink:#e8edf6;--sub:#a3b0c6;--line:#2f3c57;--navy:#8fb0ee;--on:#0f1624;--red:#ff8697}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:520px;margin:auto;padding:16px 14px 100px}
+h1{font-size:1.3rem;margin:0 0 12px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0;width:100%}
+button{cursor:pointer;width:auto;color:var(--navy);font-weight:600}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:.85rem;color:var(--sub);display:block}
+.wide{grid-column:1/-1}
+.out{background:var(--card);border-top:4px solid var(--navy);border-radius:8px;padding:14px;margin:14px 0}
+.big{font-size:2.6rem;font-weight:800;color:var(--navy)}
+.r{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0}
+.row{display:grid;grid-template-columns:3.2em 1fr 6em auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:7px 0}
+.row small{color:var(--red)}
+.row input.ed{border:2px solid var(--red)}
+details{border-bottom:1px solid var(--line);padding:9px 0}
+summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer}
+summary b{color:var(--red)}
+details .f{margin-top:8px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;border-radius:0;padding:14px 0;color:var(--sub)}
+nav button[aria-current=true]{background:var(--navy);color:var(--on)}
+.note{font-size:.85rem;color:var(--sub)}
+.warn{color:var(--red);font-weight:700}
+#go{background:var(--navy);color:var(--on);padding:10px 32px}
+#out{margin-bottom:24px;scroll-margin-bottom:90px}
+dialog{background:var(--card);color:var(--ink);border:2px solid var(--red);border-radius:10px;max-width:min(90vw,360px);text-align:center}
+dialog::backdrop{background:#0008}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section id="pay" hidden>
+<h1>時薪查詢</h1>
+<p class="note">時薪＝（月支俸額＋專業加給＋主管加給）÷240，四捨五入。<b class="warn">點開可修改金額。</b></p>
+<div id="list"></div>
+<p><button id="rp">恢復預設薪資表</button></p>
+</section>
+<section id="cal" hidden>
+<h1>應上班時數</h1>
+<div style="display:flex;gap:8px"><button id="prev" aria-label="前一年">−</button><input id="year" type="number" inputmode="numeric" min="2026" max="2099" aria-label="西元年份"><button id="next" aria-label="後一年">＋</button></div>
+<p class="note" id="sum"></p>
+<div id="months"></div>
+<p class="note">颱風假等可直接改時數，紅框代表手動修改；清空欄位就回到自動值。</p>
+<p><button id="rh">本年度全部恢復自動</button></p>
+</section>
+<section id="calc">
+<h1>超勤計算機</h1>
+<div class="f" id="form">
+<label class="wide">帶入月份<select id="m"></select></label>
+<label>應上班時數<input data-k="R"></label>
+<label>上班天數<input data-k="N"></label>
+<label>時薪<input data-k="W"></label>
+<label>超勤上限金額<input data-k="C" placeholder="例 17000"></label>
+<label>休息時數<input data-k="r" placeholder="例 4"></label>
+<label>換休天數<input data-k="a" placeholder="0"></label>
+<label>請休天數<input data-k="b" placeholder="0"></label>
+<span class="note wide">請休天數（包含：休假、事假、病假、差假…）</span>
+</div>
+<p><button id="go">確定</button> <button id="clr">清空資料</button></p>
+<p class="warn" id="msg" role="alert"></p>
+<div class="out" id="out" aria-live="polite" hidden>
+<div>可領超勤金額</div><div class="big" id="oP">—</div>
+<div class="r"><span>剩餘超勤時數</span><b id="oL">—</b></div>
+</div>
+</section>
+</main>
+<dialog id="dlg"><p id="dt"></p><button id="no">取消</button> <button id="yes">確定修改</button></dialog>
+<nav><button data-t="pay">時薪</button><button data-t="cal">上班時數</button><button data-t="calc">計算機</button></nav>
+<script>
+const $=s=>document.querySelector(s),KEY='ot-v1';
+/* 官階,俸點,月支俸額,專業加給,主管加給,危險加給 */
+const A='警佐三階',B='警佐二階',C1='警佐一階',P='警正';
+const base=[[A,150,21990,21750],[A,160,22750,21750],[A,170,23520,21750],[B,180,24290,22110],[B,190,25050,22110],[B,200,25820,22110],[C1,210,26580,22730],[C1,220,27350,22730],[C1,230,28120,22730],[C1,245,29270,22730],
+...[[230,28120],[245,29270],[260,30410],[275,31560],[290,32710],[310,33860],[330,35010],[350,36160],[370,37310],[390,38460],[410,39610],[430,40760],[450,41900,13580],[475,44970],[500,46500],[525,48030]].map(x=>[P,x[0],x[1],25890,0,13580])].map(x=>[x[0],x[1],x[2],x[3],x[4]||0,13580]);
+let S={pay:{},hours:{},c:{},year:new Date().getFullYear(),m:''};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+if(S.v!==2){Object.values(S.pay).forEach(v=>v[3]=13580);S.v=2;save()}
+/* 修改確認 */
+function ask(text,ok,cancel){const d=$('#dlg');$('#dt').textContent=text;d.returnValue='';d.onclose=()=>d.returnValue==='y'?ok():cancel();d.showModal()}
+$('#no').onclick=()=>$('#dlg').close('n');$('#yes').onclick=()=>$('#dlg').close('y');
+/* 薪資表 */
+const vals=i=>S.pay[i]||base[i].slice(2);
+const wage=v=>Math.round((v[0]+v[1]+v[2])/240);
+const sumText=v=>'合計 '+(v[0]+v[1]+v[2])+'，含危險加給薪水 '+(v[0]+v[1]+v[2]+v[3]);
+function drawPay(){
+$('#list').innerHTML=base.map((x,i)=>{const v=vals(i);return `<details><summary><span>${x[0]}　${x[1]}點</span><b>${wage(v)} 元</b></summary><div class="f">${['月支俸額','專業加給','主管加給','危險加給'].map((n,j)=>`<label>${n}<input type="number" inputmode="numeric" data-i="${i}" data-j="${j}" value="${v[j]}"></label>`).join('')}<span class="note wide">${sumText(v)}</span><button class="wide" data-use="${i}">用這個時薪計算</button></div></details>`}).join('')}
+$('#list').onchange=e=>{const t=e.target,{i,j}=t.dataset;if(i===undefined)return;const v=[...vals(i)],old=v[j],nv=Number(t.value)||0;if(nv===old){t.value=old;return}
+ask(`${base[i][0]} ${base[i][1]}點的${['月支俸額','專業加給','主管加給','危險加給'][j]}，從 ${old} 修改為 ${nv}，確定修改嗎？`,()=>{v[j]=nv;S.pay[i]=v;save();t.value=nv;const box=t.closest('details');box.querySelector('b').textContent=wage(v)+' 元';box.querySelector('.note').textContent=sumText(v)},()=>t.value=old)};
+$('#list').onclick=e=>{const i=e.target.dataset.use;if(i===undefined)return;S.c.W=String(wage(vals(i)));save();fill();show('calc')};
+
+/* 行事曆 */
+const lf=new Intl.DateTimeFormat('en-u-ca-chinese',{month:'numeric',day:'numeric',timeZone:'UTC'});
+const lunar=d=>{const p=lf.formatToParts(d),g=t=>p.find(x=>x.type===t).value;return g('month')+'/'+g('day')};
+const day=(y,m,d)=>new Date(Date.UTC(y,m-1,d,12)),add=(d,n)=>new Date(+d+n*864e5),id=d=>d.toISOString().slice(0,10),we=d=>d.getUTCDay()%6==0;
+const cache={};
+function holidays(y){
+if(cache[y])return cache[y];
+const list=[],h=(d,cny)=>list.push({d,cny});
+[[1,1],[2,28],[5,1],[9,28],[10,10],[10,25],[12,25]].forEach(x=>h(day(y,...x)));
+h(day(y+1,1,1));
+const q=Math.floor((y%100)*.2422+4.81)-Math.floor((y%100)/4),qm=day(y,4,q);
+h(qm);h(q==4?add(qm,qm.getUTCDay()==4?1:-1):day(y,4,4));
+for(let d=day(y,1,1);d.getUTCFullYear()==y;d=add(d,1)){const l=lunar(d);
+if(l=='1/1')[-2,-1,0,1,2].forEach(n=>h(add(d,n),true));
+if(l=='5/5'||l=='8/15')h(d)}
+list.sort((a,b)=>a.d-b.d);
+const off=new Set(list.map(x=>id(x.d)));
+list.filter(x=>we(x.d)).forEach(x=>{const step=!x.cny&&x.d.getUTCDay()==6?-1:1;let d=add(x.d,step);while(we(d)||off.has(id(d)))d=add(d,step);off.add(id(d))});
+return cache[y]=off}
+function month(y,m){const off=holidays(y);let n=0,red=0;for(let d=day(y,m,1);d.getUTCMonth()==m-1;d=add(d,1)){n++;if(we(d)||off.has(id(d)))red++}return{n,red,h:(n-red)*8}}
+const hoursOf=m=>S.hours[S.year+'-'+m]??month(S.year,m).h;
+function drawCal(){
+const y=S.year;$('#year').value=y;let total=0,html='',opt='<option value="">自行輸入</option>';
+for(let m=1;m<=12;m++){const a=month(y,m),v=hoursOf(m),ed=S.hours[y+'-'+m]!==undefined;total+=Number(v);
+html+=`<div class="row"><b>${m}月</b><span>${a.n}天 <small>紅字${a.red}</small></span><input type="number" inputmode="decimal" class="${ed?'ed':''}" data-m="${m}" value="${v}" aria-label="${m}月時數"><button data-go="${m}">計算</button></div>`;
+opt+=`<option value="${m}">${y}年${m}月（${v}小時）</option>`}
+$('#months').innerHTML=html;$('#m').innerHTML=opt;$('#m').value=S.m;$('#sum').textContent=`${y}年（民國${y-1911}年）全年 ${total} 小時`}
+function setYear(y){S.year=Math.min(2099,Math.max(2026,y|0));S.m='';save();drawCal()}
+$('#prev').onclick=()=>setYear(S.year-1);$('#next').onclick=()=>setYear(S.year+1);
+$('#year').onchange=e=>setYear(+e.target.value);
+$('#months').onchange=e=>{const t=e.target,m=t.dataset.m,k=S.year+'-'+m,old=hoursOf(+m),auto=month(S.year,+m).h,nv=t.value===''?auto:+t.value;if(nv===old){t.value=old;return}
+ask(`${S.year}年${m}月的應上班時數，從 ${old} 修改為 ${nv}，確定修改嗎？`,()=>{if(nv===auto)delete S.hours[k];else S.hours[k]=nv;if(S.m==m){S.c.R=String(nv);fill()}save();drawCal()},()=>t.value=old)};
+function pick(m){S.m=m;if(m){S.c.R=String(hoursOf(+m));$('#m').value=m}save();fill()}
+$('#months').onclick=e=>{const m=e.target.dataset.go;if(m){pick(m);show('calc')}};
+$('#m').onchange=e=>pick(e.target.value);
+
+/* 計算（與原 VBA 公式相同） */
+const up=x=>Math.floor((x*100+99)/100),fmt=x=>Math.round(x*100)/100;
+function calc(){
+const c=S.c,n=k=>c[k]===undefined||c[k]===''?null:Number(c[k]);
+const [R,N,W,C,r]=['R','N','W','C','r'].map(n),a=n('a')||0,b=n('b')||0;
+['oP','oL'].forEach(i=>$('#'+i).textContent='—');
+let msg='';
+const miss=Object.entries({應上班時數:R,上班天數:N,時薪:W,超勤上限金額:C,休息時數:r}).filter(x=>x[1]===null).map(x=>x[0]);
+if(r!==null&&r>=24)msg='休息時數要小於 24';
+else if(W!==null&&W<=0)msg='時薪要大於 0';
+else{
+const need=R===null?null:R-12*a-8*b;
+if(miss.length)msg='請輸入：'+miss.join('、');
+else{const H=N*(24-r)-need;let pay=Math.max(0,H*W),left=0;
+if(pay>=C){pay=C;left=Math.max(0,H-up(C/W));msg='已達超勤上限'}
+$('#oP').textContent=fmt(pay).toLocaleString()+' 元';$('#oL').textContent=fmt(left)+' 小時'}}
+$('#msg').textContent=msg;return !miss.length&&!(r>=24)&&!(W!==null&&W<=0)}
+const hide=()=>{$('#out').hidden=true;$('#msg').textContent=''};
+$('#go').onclick=()=>{const ok=calc();$('#out').hidden=!ok;if(ok)$('#out').scrollIntoView({block:'nearest'})};
+function fill(){document.querySelectorAll('[data-k]').forEach(i=>i.value=S.c[i.dataset.k]??'');$('#m').value=S.m;hide()}
+document.querySelectorAll('[data-k]').forEach(i=>{i.type='number';i.inputMode='decimal';i.min=0;i.oninput=()=>{S.c[i.dataset.k]=i.value;if(i.dataset.k=='R'){S.m='';$('#m').value=''}save();hide()}});
+
+/* 按兩下確認 */
+function twice(btn,fn){const t=btn.textContent;let timer;btn.onclick=()=>{if(timer){clearTimeout(timer);timer=0;btn.textContent=t;fn()}else{btn.textContent='再按一次確認';timer=setTimeout(()=>{timer=0;btn.textContent=t},3000)}}}
+twice($('#clr'),()=>{S.c={};S.m='';save();fill()});
+twice($('#rp'),()=>{S.pay={};save();drawPay()});
+twice($('#rh'),()=>{for(const k in S.hours)if(k.startsWith(S.year+'-'))delete S.hours[k];save();drawCal()});
+
+function show(t){['pay','cal','calc'].forEach(x=>$('#'+x).hidden=x!==t);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===t));scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+drawPay();drawCal();fill();show('calc');
+</script>
+</body>
+</html>
