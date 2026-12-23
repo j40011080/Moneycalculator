@@ -15,8 +15,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Pin
 main{max-width:520px;margin:auto;padding:16px 14px 100px}
 h1{font-size:1.3rem;margin:0 0 12px}
 input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0;width:100%}
-button{cursor:pointer;width:auto;color:var(--navy);font-weight:600}
-.f{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input,select{font-size:16px}
+button{touch-action:manipulation;cursor:pointer;width:auto;color:var(--navy);font-weight:600}
+.f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+html,body{overflow-x:hidden}
 label{font-size:.85rem;color:var(--sub);display:block}
 .wide{grid-column:1/-1}
 .out{background:var(--card);border-top:4px solid var(--navy);border-radius:8px;padding:14px;margin:14px 0}
