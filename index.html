@@ -44,6 +44,8 @@ nav button[aria-current=true]{background:var(--navy);color:var(--on)}
 #out{margin-bottom:24px;scroll-margin-bottom:90px}
 dialog{background:var(--card);color:var(--ink);border:2px solid var(--red);border-radius:10px;max-width:min(90vw,360px);text-align:center}
 dialog::backdrop{background:#0008}
+.mood{text-align:center;font-size:1.4rem;font-weight:800;margin-top:10px}
+.mood span{display:block;font-size:2.6rem;line-height:1.3}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -64,7 +66,7 @@ dialog::backdrop{background:#0008}
 <p><button id="rh">本年度全部恢復自動</button></p>
 </section>
 <section id="calc">
-<h1>超勤計算機 <small class="note">版本 8</small></h1>
+<h1>超勤計算機 <small class="note">版本 9</small></h1>
 <div class="f" id="form">
 <label class="wide">帶入月份<select id="m"></select></label>
 <label>應上班時數<input data-k="R"></label>
@@ -81,6 +83,7 @@ dialog::backdrop{background:#0008}
 <div class="out" id="out" aria-live="polite" hidden>
 <div>可領超勤金額</div><div class="big" id="oP">—</div>
 <div class="r"><span>剩餘超勤時數</span><b id="oL">—</b></div>
+<div class="mood" id="oM"></div>
 </div>
 </section>
 </main>
@@ -151,7 +154,7 @@ const up=x=>Math.floor((x*100+99)/100),fmt=x=>Math.round(x*100)/100;
 function calc(){
 const c=S.c,n=k=>c[k]===undefined||c[k]===''?null:Number(c[k]);
 const [R,N,W,C,r]=['R','N','W','C','r'].map(n),a=n('a')||0,b=n('b')||0;
-['oP','oL'].forEach(i=>$('#'+i).textContent='—');
+['oP','oL'].forEach(i=>$('#'+i).textContent='—');$('#oM').textContent='';
 let msg='';
 const miss=Object.entries({應上班時數:R,上班天數:N,時薪:W,超勤上限金額:C,休息時數:r}).filter(x=>x[1]===null).map(x=>x[0]);
 if(r!==null&&r>=24)msg='休息時數要小於 24';
@@ -160,7 +163,8 @@ else{
 const need=R===null?null:R-12*a-8*b;
 if(miss.length)msg='請輸入：'+miss.join('、');
 else{const H=N*(24-r)-need;let pay=Math.max(0,H*W),left=0;
-if(pay>=C){pay=C;left=Math.max(0,H-up(C/W));msg='已達超勤上限'}
+const full=pay>=C;if(full){pay=C;left=Math.max(0,H-up(C/W));msg='已達超勤上限'}
+$('#oM').innerHTML=full?'<span aria-hidden="true">🤑💸</span>要錢不要命':'<span aria-hidden="true">😎💰</span>錢乃身外之物';
 $('#oP').textContent=fmt(pay).toLocaleString()+' 元';$('#oL').textContent=fmt(left)+' 小時'}}
 $('#msg').textContent=msg;return !miss.length&&!(r>=24)&&!(W!==null&&W<=0)}
 const hide=()=>{$('#out').hidden=true;$('#msg').textContent=''};
