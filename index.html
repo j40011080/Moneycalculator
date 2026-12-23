@@ -22,6 +22,9 @@ html,body{overflow-x:hidden;overscroll-behavior:none;touch-action:pan-y}
 body:has(input:focus) nav{display:none}
 label{font-size:.85rem;color:var(--sub);display:block}
 .wide{grid-column:1/-1}
+.f label{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:22px 44px;line-height:22px;white-space:nowrap}
+.f label input,.f label select{height:44px}
+label.tip small{font-size:min(2.8vw,12px);line-height:1}
 .out{background:var(--card);border-top:4px solid var(--navy);border-radius:8px;padding:14px;margin:14px 0}
 .big{font-size:2.6rem;font-weight:800;color:var(--navy)}
 .r{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0}
@@ -61,7 +64,7 @@ dialog::backdrop{background:#0008}
 <p><button id="rh">本年度全部恢復自動</button></p>
 </section>
 <section id="calc">
-<h1>超勤計算機 <small class="note">版本 3</small></h1>
+<h1>超勤計算機 <small class="note">版本 8</small></h1>
 <div class="f" id="form">
 <label class="wide">帶入月份<select id="m"></select></label>
 <label>應上班時數<input data-k="R"></label>
@@ -69,8 +72,8 @@ dialog::backdrop{background:#0008}
 <label>時薪<input data-k="W"></label>
 <label>超勤上限金額<input data-k="C" placeholder="例 17000"></label>
 <label>休息時數<input data-k="r" placeholder="例 4"></label>
-<label>換休天數<input data-k="a" placeholder="0"></label>
-<label>請休天數<input data-k="b" placeholder="0"></label>
+<label class="tip"><span>換休天數<small>(-12小時應上班)</small></span><input data-k="a" placeholder="0"></label>
+<label class="tip"><span>請休天數<small>(-8小時應上班)</small></span><input data-k="b" placeholder="0"></label>
 <span class="note wide">請休天數（包含：休假、事假、病假、差假…）</span>
 </div>
 <p><button id="go">確定</button> <button id="clr">清空資料</button></p>
